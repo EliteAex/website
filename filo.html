@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filo — Die KI-Rezeptionistin, die jeden Anruf annimmt</title>
+<meta name="description" content="Filo nimmt jeden Anruf für Ihren Salon entgegen, bucht Termine in Echtzeit und spricht Deutsch & Italienisch. 24/7, DSGVO-konform, in 48h startklar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #0C0A08;
+  --ink-2: #1A1612;
+  --ink-3: #2C271F;
+  --paper: #FDFAF5;
+  --paper-2: #F5F0E8;
+  --paper-3: #EDE6D8;
+  --gold: #C4932A;
+  --gold-2: #D9A83C;
+  --gold-3: #ECC253;
+  --gold-glow: rgba(196,147,42,0.18);
+  --sage: #7A9468;
+  --rose: #C47860;
+  --glass: rgba(253,250,245,0.06);
+  --glass-2: rgba(253,250,245,0.10);
+  --border: rgba(196,147,42,0.18);
+  --border-dark: rgba(196,147,42,0.28);
+  --text-muted: rgba(12,10,8,0.45);
+  --text-muted-2: rgba(12,10,8,0.65);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+body {
+  font-family: 'DM Sans', -apple-system, sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+
+::selection { background: var(--gold); color: var(--ink); }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 36px; }
+
+/* ── TYPOGRAPHY ── */
+.serif { font-family: 'Instrument Serif', serif; }
+.mono { font-family: 'Geist Mono', monospace; font-feature-settings: 'tnum'; }
+
+h1, h2 { font-family: 'Instrument Serif', serif; font-weight: 400; letter-spacing: -0.02em; }
+em { font-style: italic; color: var(--gold-2); }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+  transition: all 0.4s var(--ease);
+}
+nav.scrolled {
+  background: rgba(12,10,8,0.85);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1240px; margin: 0 auto; padding: 22px 36px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.brand-wave { display: flex; align-items: flex-end; gap: 3px; height: 24px; }
+.brand-wave span {
+  width: 3.5px; border-radius: 100px; background: var(--gold-2);
+  animation: navwave 1.6s ease-in-out infinite;
+}
+.brand-wave span:nth-child(1){ height: 8px; animation-delay: 0s; }
+.brand-wave span:nth-child(2){ height: 17px; animation-delay: 0.15s; }
+.brand-wave span:nth-child(3){ height: 24px; animation-delay: 0.3s; }
+.brand-wave span:nth-child(4){ height: 14px; animation-delay: 0.45s; }
+.brand-wave span:nth-child(5){ height: 7px; animation-delay: 0.6s; }
+@keyframes navwave { 0%,100%{ transform: scaleY(0.55); } 50%{ transform: scaleY(1); } }
+.brand-name {
+  font-family: 'Instrument Serif', serif; font-size: 28px; font-weight: 400;
+  color: var(--paper); letter-spacing: -0.01em;
+}
+.nav-links { display: flex; align-items: center; gap: 38px; }
+.nav-links a {
+  font-size: 14px; font-weight: 500; color: rgba(253,250,245,0.55);
+  text-decoration: none; transition: color 0.2s; letter-spacing: 0.01em;
+}
+.nav-links a:hover { color: var(--paper); }
+.nav-cta {
+  background: var(--gold); color: var(--ink) !important;
+  padding: 11px 24px; border-radius: 100px; font-weight: 600 !important;
+  transition: transform 0.2s, background 0.2s, box-shadow 0.2s !important;
+  box-shadow: 0 0 0 0 var(--gold-glow);
+}
+.nav-cta:hover {
+  background: var(--gold-2) !important; transform: translateY(-1px);
+  box-shadow: 0 0 0 8px var(--gold-glow) !important;
+}
+.nav-dash {
+  background: var(--glass-2); color: var(--gold-2) !important;
+  padding: 11px 22px; border-radius: 100px; font-weight: 500 !important;
+  border: 1px solid var(--border-dark);
+  transition: background 0.2s !important;
+}
+.nav-dash:hover { background: rgba(196,147,42,0.15) !important; }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh; display: flex; align-items: center;
+  padding: 120px 0 80px; position: relative; overflow: hidden;
+}
+.hero-orb {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  filter: blur(80px);
+}
+.hero-orb-1 {
+  width: 700px; height: 700px;
+  background: radial-gradient(circle, rgba(196,147,42,0.14) 0%, transparent 70%);
+  top: -100px; right: -200px;
+}
+.hero-orb-2 {
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(196,147,42,0.08) 0%, transparent 70%);
+  bottom: -50px; left: -100px;
+}
+.hero-grid {
+  display: grid; grid-template-columns: 1.1fr 0.9fr;
+  gap: 80px; align-items: center; position: relative; z-index: 1;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--border-dark); border-radius: 100px;
+  padding: 8px 18px; margin-bottom: 32px;
+  background: rgba(196,147,42,0.08);
+  font-size: 13px; font-weight: 500; color: var(--gold-3);
+  letter-spacing: 0.03em;
+}
+.eyebrow-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--sage);
+  box-shadow: 0 0 8px var(--sage); animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.4; } }
+
+h1.hero-title {
+  font-size: clamp(52px, 6vw, 86px); line-height: 1.01;
+  letter-spacing: -0.03em; margin-bottom: 28px; color: var(--paper);
+}
+h1.hero-title em { color: var(--gold-2); }
+
+.hero-lead {
+  font-size: 19px; color: rgba(253,250,245,0.58); line-height: 1.65;
+  max-width: 480px; margin-bottom: 44px; font-weight: 400;
+}
+.hero-actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.btn-primary-lg {
+  background: var(--gold); color: var(--ink);
+  padding: 18px 36px; border-radius: 100px; font-size: 16px; font-weight: 600;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 10px;
+  transition: transform 0.25s, box-shadow 0.25s, background 0.2s;
+  box-shadow: 0 4px 32px rgba(196,147,42,0.25), 0 0 0 0 rgba(196,147,42,0.15);
+  font-family: 'DM Sans', sans-serif;
+}
+.btn-primary-lg:hover {
+  transform: translateY(-2px);
+  background: var(--gold-2);
+  box-shadow: 0 8px 48px rgba(196,147,42,0.35), 0 0 0 12px rgba(196,147,42,0.08);
+}
+.btn-ghost-lg {
+  color: rgba(253,250,245,0.65); font-size: 16px; font-weight: 500;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+  transition: color 0.2s, gap 0.2s;
+}
+.btn-ghost-lg:hover { color: var(--paper); gap: 12px; }
+
+.hero-trust {
+  margin-top: 44px; display: flex; align-items: center; gap: 14px;
+  font-size: 13px; color: rgba(253,250,245,0.4);
+}
+.trust-flags { font-size: 17px; letter-spacing: 3px; }
+.trust-sep { width: 1px; height: 14px; background: rgba(253,250,245,0.15); }
+
+/* Hero phone */
+.hero-visual { position: relative; display: flex; justify-content: center; }
+.device {
+  width: 340px; border-radius: 36px; padding: 14px;
+  background: linear-gradient(145deg, #2A231A, #1A1410);
+  box-shadow:
+    0 48px 96px -24px rgba(0,0,0,0.8),
+    0 0 0 1px rgba(196,147,42,0.2),
+    inset 0 1px 0 rgba(253,250,245,0.06);
+  position: relative; z-index: 2;
+}
+.device-screen {
+  background: #12100C; border-radius: 24px; overflow: hidden;
+  padding: 22px 18px 18px;
+  border: 1px solid rgba(196,147,42,0.12);
+}
+.call-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.call-avatar {
+  width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--gold-3), var(--gold));
+  display: flex; align-items: center; justify-content: center;
+}
+.call-avatar .w { display: flex; align-items: flex-end; gap: 2.5px; height: 20px; }
+.call-avatar .w span { width: 2.5px; background: var(--ink); border-radius: 2px; animation: navwave 1.4s ease-in-out infinite; }
+.call-avatar .w span:nth-child(1){ height: 7px; }
+.call-avatar .w span:nth-child(2){ height: 15px; animation-delay: .2s; }
+.call-avatar .w span:nth-child(3){ height: 20px; animation-delay: .4s; }
+.call-avatar .w span:nth-child(4){ height: 11px; animation-delay: .6s; }
+.call-meta h4 { color: var(--paper); font-size: 15px; font-weight: 600; }
+.call-meta p { color: rgba(253,250,245,0.35); font-size: 12px; }
+.call-live { margin-left: auto; font-size: 11px; color: var(--sage); display: flex; align-items: center; gap: 5px; font-weight: 500; }
+.call-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sage); box-shadow: 0 0 6px var(--sage); }
+
+.msg { margin-bottom: 10px; max-width: 84%; opacity: 0; animation: msgIn 0.5s var(--ease) forwards; }
+.msg-bot {
+  background: #221D16; color: rgba(253,250,245,0.88);
+  padding: 12px 15px; border-radius: 4px 18px 18px 18px;
+  font-size: 13.5px; line-height: 1.5;
+  border: 1px solid rgba(196,147,42,0.1);
+}
+.msg-user {
+  margin-left: auto;
+  background: linear-gradient(135deg, var(--gold-2), var(--gold));
+  color: var(--ink); padding: 12px 15px; border-radius: 18px 4px 18px 18px;
+  font-size: 13.5px; font-weight: 500;
+}
+.msg:nth-child(2){ animation-delay: 0.4s; }
+.msg:nth-child(3){ animation-delay: 1.1s; }
+.msg:nth-child(4){ animation-delay: 1.8s; }
+@keyframes msgIn { from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+
+.booking-chip {
+  margin-top: 8px; border-radius: 12px; padding: 11px 13px;
+  background: rgba(122,148,104,0.12); border: 1px solid rgba(122,148,104,0.28);
+  display: flex; align-items: center; gap: 10px;
+  opacity: 0; animation: msgIn 0.5s 2.5s var(--ease) forwards;
+}
+.booking-chip-ico { font-size: 16px; }
+.booking-chip p { color: rgba(253,250,245,0.85); font-size: 12.5px; }
+.booking-chip p strong { color: var(--sage); }
+
+.float-badge {
+  position: absolute; border-radius: 16px; padding: 14px 20px;
+  background: rgba(26,22,18,0.95);
+  border: 1px solid var(--border-dark);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  z-index: 3;
+}
+.float-badge.tl { top: 20px; left: -40px; animation: bob 5s ease-in-out infinite; }
+.float-badge.br { bottom: 40px; right: -24px; animation: bob 6s ease-in-out infinite 1.2s; }
+@keyframes bob { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-10px); } }
+.float-num { font-family: 'Instrument Serif', serif; font-size: 30px; color: var(--gold-2); line-height: 1; }
+.float-lbl { font-size: 11.5px; color: rgba(253,250,245,0.45); margin-top: 4px; }
+
+/* ── LOGOS ── */
+.logos {
+  padding: 56px 0;
+  border-top: 1px solid rgba(253,250,245,0.06);
+  border-bottom: 1px solid rgba(253,250,245,0.06);
+}
+.logos-inner { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.logos-label { font-size: 13px; color: rgba(253,250,245,0.3); margin-right: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+.logo-tag {
+  font-family: 'Instrument Serif', serif; font-size: 20px;
+  color: rgba(253,250,245,0.25); padding: 0 22px; font-style: italic;
+  border-left: 1px solid rgba(253,250,245,0.08);
+}
+.logo-tag:first-of-type { border-left: none; }
+
+/* ── SECTION SHARED ── */
+section { position: relative; }
+.sec-pad { padding: 120px 0; }
+.sec-label {
+  font-size: 12px; font-weight: 600; color: var(--gold-2);
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sec-label::before { content:''; display:block; width:24px; height:1px; background:var(--gold); }
+h2.sec-title { font-size: clamp(38px, 4.5vw, 58px); line-height: 1.06; color: var(--paper); margin-bottom: 22px; }
+.sec-sub { font-size: 18px; color: rgba(253,250,245,0.5); max-width: 560px; line-height: 1.65; }
+.sec-head-center { text-align: center; margin: 0 auto 80px; max-width: 680px; }
+.sec-head-center .sec-label { justify-content: center; }
+.sec-head-center .sec-label::before { display: none; }
+.sec-head-center .sec-sub { margin: 0 auto; }
+
+/* ── REVEAL ANIMATION ── */
+.rv { opacity: 0; transform: translateY(24px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
+.rv-1 { transition-delay: 0.1s; }
+.rv-2 { transition-delay: 0.2s; }
+.rv-3 { transition-delay: 0.3s; }
+.rv.in { opacity: 1; transform: none; }
+
+/* ── PROBLEM ── */
+.problem { background: var(--ink-2); }
+.problem-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 2px; margin-top: 70px; }
+.prob-card {
+  padding: 44px 40px;
+  background: var(--ink-2);
+  border: 1px solid rgba(196,147,42,0.1);
+  position: relative; overflow: hidden;
+  transition: border-color 0.3s;
+}
+.prob-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.prob-card:hover { border-color: var(--border-dark); }
+.prob-card:hover::before { opacity: 1; }
+.prob-num {
+  font-family: 'Instrument Serif', serif; font-size: 72px; font-weight: 400;
+  color: var(--gold-2); line-height: 1; margin-bottom: 20px; font-style: italic;
+  opacity: 0.9;
+}
+.prob-card h3 { font-size: 20px; font-weight: 600; color: var(--paper); margin-bottom: 12px; }
+.prob-card p { font-size: 15px; color: rgba(253,250,245,0.45); line-height: 1.65; }
+
+/* ── FEATURES ── */
+.feat-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 2px; }
+.feat-card {
+  padding: 42px;
+  background: var(--ink-2);
+  border: 1px solid rgba(253,250,245,0.06);
+  transition: border-color 0.3s, background 0.3s;
+  position: relative; overflow: hidden;
+}
+.feat-card::after {
+  content:''; position:absolute; inset:0;
+  background: radial-gradient(circle at 50% 0%, var(--gold-glow), transparent 60%);
+  opacity: 0; transition: opacity 0.4s;
+}
+.feat-card:hover { border-color: var(--border-dark); background: rgba(26,22,18,0.8); }
+.feat-card:hover::after { opacity: 1; }
+.feat-card.wide { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.feat-ico {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: rgba(196,147,42,0.1); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; margin-bottom: 24px; position: relative; z-index: 1;
+}
+.feat-card h3 {
+  font-family: 'Instrument Serif', serif; font-size: 26px; font-weight: 400;
+  margin-bottom: 14px; color: var(--paper); position: relative; z-index: 1;
+}
+.feat-card p { font-size: 15.5px; color: rgba(253,250,245,0.5); line-height: 1.65; position: relative; z-index: 1; }
+.feat-visual {
+  background: var(--ink); border-radius: 16px; padding: 22px;
+  border: 1px solid rgba(196,147,42,0.12); position: relative; z-index: 1;
+}
+.cal-row {
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(253,250,245,0.03); border: 1px solid rgba(253,250,245,0.06);
+  border-radius: 10px; padding: 12px 16px; margin-bottom: 8px;
+}
+.cal-row:last-child { margin-bottom: 0; }
+.cal-day { color: var(--gold-2); font-size: 12px; font-weight: 600; min-width: 24px; }
+.cal-slot { color: rgba(253,250,245,0.65); font-size: 13.5px; flex: 1; }
+.cal-tick { color: var(--sage); font-size: 16px; }
+
+/* ── HOW ── */
+.how { background: var(--ink-2); }
+.how-steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 0; position: relative; margin-top: 70px; }
+.how-steps::before {
+  content:''; position:absolute; top: 20px; left: calc(12.5% + 20px); right: calc(12.5% + 20px);
+  height: 1px; background: linear-gradient(90deg, transparent, var(--border-dark), var(--border-dark), transparent);
+}
+.how-step { padding: 0 28px; position: relative; }
+.how-num {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--border-dark); background: var(--ink-2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Instrument Serif', serif; font-size: 16px; color: var(--gold-2);
+  margin-bottom: 24px; position: relative; z-index: 1;
+}
+.how-step h3 { font-size: 17px; font-weight: 600; margin-bottom: 10px; color: var(--paper); }
+.how-step p { font-size: 14.5px; color: rgba(253,250,245,0.45); line-height: 1.65; }
+
+/* ── DASHBOARD SECTION ── */
+.dash-sec { background: var(--ink); overflow: hidden; }
+.dash-sec .sec-head-center .sec-sub { color: rgba(253,250,245,0.45); }
+
+.dash-frame {
+  border-radius: 20px; overflow: hidden;
+  border: 1px solid var(--border-dark);
+  box-shadow: 0 64px 120px -32px rgba(0,0,0,0.8), 0 0 0 1px rgba(196,147,42,0.08);
+}
+.dash-bar {
+  background: rgba(18,15,11,0.95); padding: 14px 20px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid rgba(253,250,245,0.06);
+}
+.dbd { width: 12px; height: 12px; border-radius: 50%; }
+.dbd.r { background: #FF5F57; }
+.dbd.y { background: #FEBC2E; }
+.dbd.g { background: #28C840; }
+.dash-addr {
+  font-family: 'Geist Mono', monospace; font-size: 12px;
+  color: rgba(253,250,245,0.3); margin-left: 8px;
+}
+
+/* Full dashboard embed */
+.dash-app { display: grid; grid-template-columns: 220px 1fr; min-height: 580px; background: #0B0A09; }
+.dash-sidebar {
+  background: #0D0C0A; border-right: 1px solid rgba(253,250,245,0.06);
+  padding: 20px 0; display: flex; flex-direction: column;
+}
+.dash-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 20px 20px; border-bottom: 1px solid rgba(253,250,245,0.06); margin-bottom: 14px;
+}
+.dash-brand-wave { display: flex; align-items: center; gap: 3px; height: 18px; }
+.dash-brand-wave i {
+  width: 2.5px; background: var(--gold-2); border-radius: 100px;
+  animation: navwave 1.6s ease-in-out infinite;
+}
+.dash-brand-wave i:nth-child(1){ height:6px; } .dash-brand-wave i:nth-child(2){ height:13px; animation-delay:.15s; }
+.dash-brand-wave i:nth-child(3){ height:18px; animation-delay:.3s; } .dash-brand-wave i:nth-child(4){ height:10px; animation-delay:.45s; }
+.dash-brand-wave i:nth-child(5){ height:5px; animation-delay:.6s; }
+.dash-brand b { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; color: var(--paper); font-family:'DM Sans',sans-serif; }
+.dash-sec-lbl {
+  font-size: 10px; color: rgba(253,250,245,0.25); font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; padding: 10px 20px 6px;
+}
+.dash-nav {
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+  margin: 0 8px 2px; border-radius: 10px; font-size: 13.5px; color: rgba(253,250,245,0.45);
+  cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.dash-nav svg { width: 16px; height: 16px; stroke-width: 1.8; flex-shrink: 0; }
+.dash-nav:hover { background: rgba(253,250,245,0.05); color: rgba(253,250,245,0.8); }
+.dash-nav.on { background: rgba(196,147,42,0.1); color: var(--gold-2); }
+.dash-foot { margin-top: auto; padding: 14px 12px; }
+.agent-pill {
+  background: rgba(253,250,245,0.04); border: 1px solid rgba(253,250,245,0.08);
+  border-radius: 12px; padding: 12px 14px;
+}
+.agent-row1 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); position: relative; }
+.live-dot::after { content:''; position:absolute; inset:-3px; border-radius:50%; border:1.5px solid var(--sage); opacity:.5; animation:ping 1.8s ease-out infinite; }
+@keyframes ping { 0%{transform:scale(.6);opacity:.6;} 100%{transform:scale(1.8);opacity:0;} }
+.agent-name { font-size: 13px; font-weight: 500; color: var(--paper); }
+.agent-sub { font-size: 11.5px; color: rgba(253,250,245,0.3); }
+
+.dash-main { padding: 26px 32px 40px; overflow: hidden; }
+.dash-topbar { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 26px; }
+.dash-greet h2 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 2px; color: var(--paper); font-family:'DM Sans',sans-serif; }
+.dash-greet p { font-size: 13px; color: rgba(253,250,245,0.4); }
+.dash-actions { display: flex; gap: 10px; }
+.dbtn {
+  border: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
+  font-size: 13px; font-weight: 500; border-radius: 100px;
+  padding: 9px 16px; display: inline-flex; align-items: center; gap: 7px;
+  transition: transform 0.15s, background 0.15s;
+}
+.dbtn svg { width: 15px; height: 15px; stroke-width: 1.9; }
+.dbtn-primary { background: var(--gold); color: var(--ink); }
+.dbtn-primary:hover { background: var(--gold-2); transform: translateY(-1px); }
+.dbtn-ghost { background: rgba(253,250,245,0.06); color: var(--paper); border: 1px solid rgba(253,250,245,0.1); }
+.dbtn-ghost:hover { background: rgba(253,250,245,0.1); }
+
+.dash-kpis { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 14px; }
+.dkpi {
+  background: rgba(253,250,245,0.04); border: 1px solid rgba(253,250,245,0.08);
+  border-radius: 14px; padding: 20px 22px;
+  opacity: 0; transform: translateY(14px); animation: drise 0.6s var(--ease) forwards;
+}
+.dkpi:nth-child(2){ animation-delay:.08s; } .dkpi:nth-child(3){ animation-delay:.16s; }
+@keyframes drise { to{ opacity:1; transform:none; } }
+.dkpi-lbl { font-size: 12px; color: rgba(253,250,245,0.4); margin-bottom: 12px; }
+.dkpi-val { font-size: 36px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; color: var(--paper); }
+.dkpi-val .unit { font-size: 17px; color: rgba(253,250,245,0.4); font-weight: 400; margin-left: 2px; }
+.dkpi-delta {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; color: var(--sage); margin-top: 12px;
+  background: rgba(122,148,104,0.12); padding: 4px 10px; border-radius: 100px;
+}
+.dkpi-delta svg { width: 12px; height: 12px; stroke-width: 2.5; }
+
+.dash-content { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; }
+.dcard {
+  background: rgba(253,250,245,0.04); border: 1px solid rgba(253,250,245,0.08);
+  border-radius: 14px; padding: 22px;
+  opacity: 0; transform: translateY(14px); animation: drise 0.6s var(--ease) 0.22s forwards;
+}
+.dcard.delay { animation-delay: 0.3s; }
+.dcard-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 3px; }
+.dcard-title { font-size: 15px; font-weight: 500; color: var(--paper); }
+.dcard-sub { font-size: 12px; color: rgba(253,250,245,0.3); margin-bottom: 18px; }
+.dcard-tag { font-size: 10.5px; color: rgba(253,250,245,0.3); background: rgba(253,250,245,0.05); padding: 4px 10px; border-radius: 6px; }
+
+/* Mini chart */
+.mchart-wrap { height: 190px; position: relative; }
+.mchart-svg { width: 100%; height: 100%; overflow: visible; }
+.mgrid { stroke: rgba(253,250,245,0.05); stroke-width: 1; }
+.maxis-lbl { fill: rgba(253,250,245,0.25); font-size: 10px; font-family:'DM Sans',sans-serif; }
+.marea { fill: url(#mGoldFade); opacity: 0; animation: mfade 1s ease 0.5s forwards; }
+@keyframes mfade { to{opacity:1;} }
+.mline { fill:none; stroke: var(--gold-2); stroke-width: 2; stroke-linecap:round; stroke-linejoin:round; }
+.mdot { fill: var(--gold-2); stroke: #0B0A09; stroke-width: 2; }
+
+/* Mini donut */
+.donut-wrap { display:flex; flex-direction:column; align-items:center; padding: 4px 0; }
+.donut { position:relative; width:154px; height:154px; }
+.donut svg { transform:rotate(-90deg); }
+.dtrack { fill:none; stroke:rgba(253,250,245,0.07); stroke-width:11; }
+.dfill { fill:none; stroke:var(--gold); stroke-width:11; stroke-linecap:round; transition:stroke-dashoffset 1.4s var(--ease) 0.5s; }
+.donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.donut-pct { font-size:32px; font-weight:500; letter-spacing:-0.02em; color:var(--paper); }
+.donut-lbl { font-size:11.5px; color:rgba(253,250,245,0.35); }
+.donut-stats { display:flex; gap:28px; margin-top:18px; }
+.donut-stat .dn { font-size:22px; font-weight:500; color:var(--paper); text-align:center; }
+.donut-stat .dl { font-size:11.5px; color:rgba(253,250,245,0.3); text-align:center; margin-top:2px; }
+.donut-div { width:1px; background:rgba(253,250,245,0.1); }
+
+/* Calls table mini */
+.calls-full { grid-column: 1 / -1; }
+.calls-toolbar { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.dsearch {
+  flex:1; background:rgba(253,250,245,0.04); border:1px solid rgba(253,250,245,0.08);
+  border-radius:10px; padding:9px 14px 9px 36px; color:var(--paper);
+  font-family:'DM Sans',sans-serif; font-size:13px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:13px center;
+  transition:border-color 0.2s;
+}
+.dsearch:focus { outline:none; border-color:var(--gold); }
+.dsearch::placeholder { color:rgba(253,250,245,0.25); }
+.fpill {
+  background:rgba(253,250,245,0.04); border:1px solid rgba(253,250,245,0.1);
+  color:rgba(253,250,245,0.5); font-size:12.5px; padding:8px 14px;
+  border-radius:10px; cursor:pointer; font-family:'DM Sans',sans-serif;
+  transition:all 0.15s;
+}
+.fpill:hover, .fpill.on { border-color:var(--gold); color:var(--gold-2); background:rgba(196,147,42,0.08); }
+table { width:100%; border-collapse:collapse; }
+thead th {
+  text-align:left; font-size:10.5px; font-weight:600; color:rgba(253,250,245,0.25);
+  text-transform:uppercase; letter-spacing:0.06em;
+  padding:0 14px 11px; border-bottom:1px solid rgba(253,250,245,0.06);
+}
+thead th:last-child { text-align:right; }
+.crow { cursor:pointer; transition:background 0.12s; }
+.crow > td { padding:13px 14px; border-bottom:1px solid rgba(253,250,245,0.05); font-size:13.5px; vertical-align:middle; }
+.crow:hover { background:rgba(253,250,245,0.03); }
+.crow:last-child > td { border-bottom:none; }
+.cstatus { display:flex; align-items:center; gap:9px; }
+.sico {
+  width:28px; height:28px; border-radius:8px;
+  background:rgba(122,148,104,0.12);
+  display:flex; align-items:center; justify-content:center;
+}
+.sico svg { width:14px; height:14px; stroke:var(--sage); stroke-width:2; }
+.badge { font-size:11px; font-weight:500; padding:4px 10px; border-radius:100px; background:rgba(122,148,104,0.12); color:var(--sage); }
+.badge.info { background:rgba(196,147,42,0.12); color:var(--gold-2); }
+.cnum { color:var(--paper); }
+.cdur { color:rgba(253,250,245,0.45); }
+.cago { color:rgba(253,250,245,0.3); text-align:right; }
+.expand-ico { transition:transform 0.3s var(--ease); display:inline-block; margin-left:7px; color:rgba(253,250,245,0.25); }
+.crow.open .expand-ico { transform:rotate(90deg); }
+.trans-row > td { padding:0; border:none; }
+.trans-inner { max-height:0; overflow:hidden; transition:max-height 0.5s var(--ease); background:rgba(253,250,245,0.02); }
+.trans-row.open .trans-inner { max-height:520px; }
+.trans-pad { padding:20px 24px; border-bottom:1px solid rgba(253,250,245,0.06); }
+.ts-meta { display:flex; gap:22px; margin-bottom:16px; flex-wrap:wrap; }
+.ts-meta div { font-size:11.5px; color:rgba(253,250,245,0.3); }
+.ts-meta b { color:rgba(253,250,245,0.55); font-weight:500; }
+.ts-line { display:flex; gap:10px; margin-bottom:10px; align-items:flex-start; }
+.ts-who { font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:6px; flex-shrink:0; min-width:54px; text-align:center; }
+.ts-who.bot { background:rgba(196,147,42,0.14); color:var(--gold-2); }
+.ts-who.user { background:rgba(253,250,245,0.06); color:rgba(253,250,245,0.5); }
+.ts-text { font-size:13px; color:rgba(253,250,245,0.75); line-height:1.55; padding-top:1px; }
+.ts-outcome { margin-top:14px; padding:11px 15px; border-radius:10px; background:rgba(122,148,104,0.1); border:1px solid rgba(122,148,104,0.22); display:flex; align-items:center; gap:9px; }
+.ts-outcome svg { width:16px; height:16px; stroke:var(--sage); stroke-width:2; flex-shrink:0; }
+.ts-outcome span { font-size:13px; color:rgba(253,250,245,0.8); }
+.ts-outcome b { color:var(--sage); font-weight:600; }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:28px; right:28px; width:336px;
+  background:rgba(18,15,11,0.96); border:1px solid var(--gold);
+  border-radius:18px; padding:18px; z-index:999;
+  box-shadow:0 24px 60px rgba(0,0,0,0.6), 0 0 40px rgba(196,147,42,0.15);
+  backdrop-filter:blur(24px);
+  transform:translateX(420px); opacity:0;
+  transition:transform 0.5s var(--ease), opacity 0.5s var(--ease);
+}
+.toast.show { transform:none; opacity:1; }
+.toast-head { display:flex; align-items:center; gap:12px; margin-bottom:13px; }
+.toast-avatar {
+  width:42px; height:42px; border-radius:12px; flex-shrink:0;
+  background:linear-gradient(135deg, var(--gold-3), var(--gold));
+  display:flex; align-items:center; justify-content:center;
+}
+.toast-avatar .dash-brand-wave i { background: var(--ink); }
+.toast-ti { font-size:13.5px; font-weight:500; color:var(--paper); }
+.toast-tp { font-size:11.5px; color:rgba(253,250,245,0.35); font-family:'Geist Mono',monospace; margin-top:1px; }
+.toast-live { margin-left:auto; font-size:11px; color:var(--sage); display:flex; align-items:center; gap:5px; }
+.toast-msg {
+  font-size:13px; color:rgba(253,250,245,0.6); line-height:1.5;
+  min-height:38px; padding:10px 12px; background:rgba(253,250,245,0.04);
+  border:1px solid rgba(253,250,245,0.07); border-radius:10px;
+}
+.typing-cursor { display:inline-block; width:2px; height:13px; background:var(--gold-2); animation:blink .7s steps(2) infinite; vertical-align:middle; }
+@keyframes blink { 50%{opacity:0;} }
+
+/* ── PRICING ── */
+.pricing { background: var(--ink-2); }
+.price-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:2px; max-width:900px; margin:80px auto 0; }
+.price-card {
+  padding:48px 44px; background:var(--ink-2);
+  border:1px solid rgba(253,250,245,0.08);
+  position:relative; overflow:hidden;
+  transition:border-color 0.3s;
+}
+.price-card:hover { border-color:var(--border-dark); }
+.price-card.hot {
+  background:rgba(196,147,42,0.05);
+  border-color:var(--border-dark);
+}
+.price-card.hot::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, transparent, var(--gold-2), transparent);
+}
+.hot-tag {
+  position:absolute; top:24px; right:24px;
+  background:rgba(196,147,42,0.15); border:1px solid var(--border-dark);
+  color:var(--gold-2); font-size:11px; font-weight:600; padding:5px 12px;
+  border-radius:100px; letter-spacing:0.02em;
+}
+.price-name { font-size:14px; font-weight:600; color:rgba(253,250,245,0.5); letter-spacing:0.04em; text-transform:uppercase; margin-bottom:8px; }
+.price-desc { font-size:15px; color:rgba(253,250,245,0.4); margin-bottom:28px; }
+.price-val { display:flex; align-items:baseline; gap:4px; margin-bottom:16px; }
+.price-cur { font-size:24px; font-weight:500; color:rgba(253,250,245,0.6); }
+.price-amt { font-family:'Instrument Serif',serif; font-size:64px; line-height:1; color:var(--paper); }
+.price-per { font-size:15px; color:rgba(253,250,245,0.4); }
+.price-note { font-size:13.5px; color:rgba(253,250,245,0.4); margin-bottom:32px; padding-bottom:32px; border-bottom:1px solid rgba(253,250,245,0.08); }
+.price-note b { color:var(--gold-2); font-weight:600; }
+.price-list { list-style:none; display:flex; flex-direction:column; gap:12px; margin-bottom:36px; }
+.price-list li { display:flex; align-items:center; gap:12px; font-size:14.5px; color:rgba(253,250,245,0.65); }
+.price-ck { color:var(--gold-2); font-size:15px; flex-shrink:0; }
+.price-btn {
+  display:block; text-align:center; padding:16px 24px; border-radius:100px;
+  font-size:15px; font-weight:600; text-decoration:none; font-family:'DM Sans',sans-serif;
+  transition:transform 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.price-btn.outline {
+  border:1.5px solid var(--border-dark); color:var(--paper);
+}
+.price-btn.outline:hover { background:rgba(253,250,245,0.06); transform:translateY(-1px); }
+.price-btn.fill {
+  background:var(--gold); color:var(--ink);
+  box-shadow:0 4px 24px rgba(196,147,42,0.22);
+}
+.price-btn.fill:hover { background:var(--gold-2); transform:translateY(-2px); box-shadow:0 8px 32px rgba(196,147,42,0.3); }
+.price-foot { text-align:center; margin-top:40px; font-size:15px; color:rgba(253,250,245,0.4); }
+.price-foot a { color:var(--gold-2); text-decoration:none; font-weight:600; }
+.price-foot a:hover { color:var(--gold-3); }
+
+/* ── FAQ ── */
+.faq { background:var(--ink); }
+.faq-list { max-width:740px; margin:0 auto; }
+.faq-item { border-bottom:1px solid rgba(253,250,245,0.07); }
+.faq-q {
+  width:100%; background:none; border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:24px 0; font-family:'DM Sans',sans-serif; font-size:17px;
+  font-weight:500; color:rgba(253,250,245,0.75); text-align:left;
+  transition:color 0.2s;
+}
+.faq-q:hover { color:var(--paper); }
+.faq-ico {
+  width:30px; height:30px; border-radius:50%; border:1.5px solid rgba(253,250,245,0.12);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  font-size:18px; color:rgba(253,250,245,0.35); transition:transform 0.3s var(--ease), border-color 0.2s;
+}
+.faq-item.open .faq-ico { transform:rotate(45deg); border-color:var(--gold); color:var(--gold-2); }
+.faq-a { max-height:0; overflow:hidden; transition:max-height 0.5s var(--ease); }
+.faq-a-inner { padding:0 0 24px; font-size:15.5px; color:rgba(253,250,245,0.45); line-height:1.7; }
+
+/* ── CTA ── */
+.cta-sec {
+  background:var(--ink-2); text-align:center;
+  padding:140px 0; position:relative; overflow:hidden;
+}
+.cta-orb {
+  position:absolute; border-radius:50%; pointer-events:none; filter:blur(100px);
+  width:600px; height:600px;
+  background:radial-gradient(circle, rgba(196,147,42,0.12) 0%, transparent 70%);
+  top:50%; left:50%; transform:translate(-50%,-50%);
+}
+.cta-inner { position:relative; z-index:1; max-width:640px; margin:0 auto; }
+.cta-sec h2 { font-size:clamp(42px,5vw,68px); line-height:1.06; color:var(--paper); margin-bottom:24px; }
+.cta-sec p { font-size:19px; color:rgba(253,250,245,0.45); margin-bottom:48px; line-height:1.6; }
+.cta-phone {
+  display:inline-flex; align-items:center; gap:12px;
+  background:rgba(253,250,245,0.04); border:1px solid var(--border-dark);
+  border-radius:100px; padding:8px 8px 8px 24px; margin-top:20px;
+  font-size:15px; color:rgba(253,250,245,0.55);
+}
+.cta-phone a {
+  background:var(--gold); color:var(--ink); padding:12px 24px; border-radius:100px;
+  font-weight:600; text-decoration:none; font-size:15px;
+  transition:background 0.2s;
+}
+.cta-phone a:hover { background:var(--gold-2); }
+
+/* ── FOOTER ── */
+footer {
+  background:var(--ink); border-top:1px solid rgba(253,250,245,0.06);
+  padding:80px 0 40px;
+}
+.foot-grid { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:48px; margin-bottom:64px; }
+.foot-brand p { font-size:14.5px; color:rgba(253,250,245,0.35); line-height:1.65; margin-top:18px; max-width:280px; }
+.foot-col h5 { font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:rgba(253,250,245,0.3); margin-bottom:20px; }
+.foot-col a { display:block; font-size:14.5px; color:rgba(253,250,245,0.45); text-decoration:none; margin-bottom:12px; transition:color 0.2s; }
+.foot-col a:hover { color:var(--paper); }
+.foot-bottom {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  padding-top:32px; border-top:1px solid rgba(253,250,245,0.06);
+  font-size:13.5px; color:rgba(253,250,245,0.3);
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1024px) {
+  .hero-grid { grid-template-columns:1fr; gap:60px; }
+  .hero-visual { order:-1; }
+  .prob-card, .feat-card { padding:32px; }
+  .foot-grid { grid-template-columns:1fr 1fr; gap:36px; }
+  .dash-app { grid-template-columns:1fr; }
+  .dash-sidebar { display:none; }
+  .dash-kpis { grid-template-columns:1fr; }
+  .dash-content { grid-template-columns:1fr; }
+}
+@media (max-width: 768px) {
+  .wrap { padding:0 24px; }
+  .sec-pad { padding:80px 0; }
+  .problem-grid, .feat-grid, .how-steps { grid-template-columns:1fr; }
+  .feat-card.wide { grid-column:1; display:block; }
+  .price-grid { grid-template-columns:1fr; max-width:480px; }
+  .foot-grid { grid-template-columns:1fr; }
+  .nav-links a:not(.nav-cta):not(.nav-dash) { display:none; }
+  .how-steps::before { display:none; }
+  .device { width:300px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav id="nav">
+  <div class="nav-inner">
+    <a href="#" class="brand">
+      <span class="brand-wave">
+        <span></span><span></span><span></span><span></span><span></span>
+      </span>
+      <span class="brand-name">filo</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features">Funktionen</a>
+      <a href="#how">Ablauf</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#pricing">Preise</a>
+      <a href="#dashboard" class="nav-dash">Demo</a>
+      <a href="#contact" class="nav-cta">Demo anfragen</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero" id="hero">
+  <div class="hero-orb hero-orb-1"></div>
+  <div class="hero-orb hero-orb-2"></div>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-dot"></span>
+          Live in Südtirol · DSGVO-konform · 48h Einrichtung
+        </div>
+        <h1 class="hero-title">
+          Jeder Anruf<br>beantwortet.<br><em>Jeder Termin</em><br>gebucht.
+        </h1>
+        <p class="hero-lead">
+          Filo ist die KI-Rezeptionistin für Ihren Salon. Sie nimmt jeden Anruf entgegen, bucht Termine in Echtzeit und spricht Deutsch und Italienisch — rund um die Uhr.
+        </p>
+        <div class="hero-actions">
+          <a href="#contact" class="btn-primary-lg">Demo anfragen <span>→</span></a>
+          <a href="#how" class="btn-ghost-lg">So funktioniert's <span style="opacity:.5">↓</span></a>
+        </div>
+        <div class="hero-trust">
+          <span class="trust-flags">🇩🇪 🇮🇹 🇬🇧</span>
+          <span class="trust-sep"></span>
+          <span>Drei Sprachen, ein Agent</span>
+          <span class="trust-sep"></span>
+          <span>Keine Einrichtungsgebühr</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="float-badge tl">
+          <div class="float-num">100%</div>
+          <div class="float-lbl">Antwortquote</div>
+        </div>
+
+        <div class="device">
+          <div class="device-screen">
+            <div class="call-head">
+              <div class="call-avatar">
+                <div class="w">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="call-meta">
+                <h4>Sofia · filo</h4>
+                <p>Salon Bellezza · Bozen</p>
+              </div>
+              <div class="call-live">
+                <span class="call-live-dot"></span> Live
+              </div>
+            </div>
+
+            <div class="msg">
+              <div class="msg-bot">Salon Bellezza, guten Tag! Wie kann ich Ihnen helfen?</div>
+            </div>
+            <div class="msg">
+              <div class="msg-user">Ich bräuchte einen Termin zum Färben.</div>
+            </div>
+            <div class="msg">
+              <div class="msg-bot">Sehr gerne — Freitag 14:30 Uhr ist noch frei. Soll ich das reservieren?</div>
+            </div>
+            <div class="msg">
+              <div class="msg-user">Ja, auf Gruber bitte.</div>
+            </div>
+            <div class="booking-chip">
+              <span class="booking-chip-ico">✅</span>
+              <p>Termin gebucht · Fr 14:30 · <strong>Färben · Frau Gruber</strong></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="float-badge br">
+          <div class="float-num">4</div>
+          <div class="float-lbl">Termine heute gebucht</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── LOGOS ── -->
+<div class="logos">
+  <div class="wrap">
+    <div class="logos-inner">
+      <span class="logos-label">Verbindet sich mit</span>
+      <span class="logo-tag">Cal.com</span>
+      <span class="logo-tag">Google Calendar</span>
+      <span class="logo-tag">WhatsApp</span>
+      <span class="logo-tag">Calendly</span>
+      <span class="logo-tag">Timify</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── PROBLEM ── -->
+<section class="problem sec-pad" id="problem">
+  <div class="wrap">
+    <div class="sec-head-center">
+      <div class="sec-label rv">Das Problem</div>
+      <h2 class="sec-title rv rv-1">Jeder verpasste Anruf<br>ist ein <em>verlorener Kunde</em></h2>
+      <p class="sec-sub rv rv-2">Ihr Salon ist voll, das Telefon klingelt — und niemand nimmt ab. Das kostet täglich Umsatz.</p>
+    </div>
+    <div class="problem-grid">
+      <div class="prob-card rv">
+        <div class="prob-num">62%</div>
+        <h3>Anrufe landen in der Warteschleife</h3>
+        <p>Wenn Ihr Team beschäftigt ist, hören Kunden das Freizeichen — und rufen beim nächsten Salon an.</p>
+      </div>
+      <div class="prob-card rv rv-1">
+        <div class="prob-num">38%</div>
+        <h3>Buchungen außerhalb der Öffnungszeiten</h3>
+        <p>Fast zwei Fünftel aller Buchungsabsichten entstehen abends oder am Wochenende — wenn kein Mensch ans Telefon geht.</p>
+      </div>
+      <div class="prob-card rv rv-2">
+        <div class="prob-num">€ 0</div>
+        <h3>Ertrag aus verpassten Anrufen</h3>
+        <p>Jeder nicht beantwortete Anruf ist bares Geld, das Sie nie gesehen haben — und nie sehen werden.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ── -->
+<section class="sec-pad" id="features" style="background:var(--ink);">
+  <div class="wrap">
+    <div class="sec-head-center">
+      <div class="sec-label rv">Was filo kann</div>
+      <h2 class="sec-title rv rv-1">Eine Rezeptionistin,<br>die <em>niemals</em> Pause macht</h2>
+      <p class="sec-sub rv rv-2">Filo klingt natürlich, versteht Ihre Kunden und erledigt die Arbeit am Telefon — damit Ihr Team sich auf den Salon konzentrieren kann.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card wide rv">
+        <div>
+          <div class="feat-ico">📅</div>
+          <h3>Bucht Termine in Echtzeit</h3>
+          <p>Filo prüft Ihre Verfügbarkeit live, schlägt freie Zeiten vor und trägt den Termin direkt in Ihren Kalender ein. Cal.com, Google Calendar und mehr — nahtlos verbunden.</p>
+        </div>
+        <div class="feat-visual">
+          <div class="cal-row">
+            <span class="cal-day">Mi</span>
+            <span class="cal-slot">10:00 — Damenschnitt · Laura R.</span>
+            <span class="cal-tick">✓</span>
+          </div>
+          <div class="cal-row">
+            <span class="cal-day">Mi</span>
+            <span class="cal-slot">14:30 — Färben & Föhnen · Frau Gruber</span>
+            <span class="cal-tick">✓</span>
+          </div>
+          <div class="cal-row">
+            <span class="cal-day">Do</span>
+            <span class="cal-slot">09:00 — Herrenschnitt · Marco V.</span>
+            <span class="cal-tick">✓</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="feat-card rv">
+        <div class="feat-ico">🌍</div>
+        <h3>Spricht drei Sprachen</h3>
+        <p>Deutsch, Italienisch und Englisch — Filo erkennt automatisch, welche Sprache der Kunde spricht, und antwortet im selben Moment passend. Wie geschaffen für Südtirol.</p>
+      </div>
+      <div class="feat-card rv rv-1">
+        <div class="feat-ico">🔒</div>
+        <h3>DSGVO von Grund auf</h3>
+        <p>Alle Daten bleiben auf EU-Servern in Frankfurt. Auftragsverarbeitungsvertrag inklusive, konform mit dem EU AI Act. Rechtssicher für Ihren Betrieb.</p>
+      </div>
+      <div class="feat-card rv">
+        <div class="feat-ico">🤝</div>
+        <h3>Übergibt an Ihr Team</h3>
+        <p>Komplexe Anfrage? Filo leitet das Gespräch warm an eine echte Mitarbeiterin weiter — mit vollem Kontext, ohne dass der Kunde sich wiederholen muss.</p>
+      </div>
+      <div class="feat-card rv rv-1">
+        <div class="feat-ico">🔔</div>
+        <h3>Erinnert an Termine</h3>
+        <p>Automatische Erinnerungen reduzieren No-Shows um bis zu 60%. Ihre Kunden kommen, Ihr Kalender bleibt voll.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ── -->
+<section class="how sec-pad" id="how">
+  <div class="wrap">
+    <div class="sec-head-center">
+      <div class="sec-label rv">In 48 Stunden startklar</div>
+      <h2 class="sec-title rv rv-1">So einfach geht's</h2>
+      <p class="sec-sub rv rv-2">Sie müssen nichts installieren und nichts ändern. Wir richten alles ein — Sie öffnen einfach Ihre Türe.</p>
+    </div>
+    <div class="how-steps">
+      <div class="how-step rv">
+        <div class="how-num">1</div>
+        <h3>Kurzes Gespräch</h3>
+        <p>Erzählen Sie uns von Ihrem Salon: Services, Preise, Öffnungszeiten. Dauert keine 15 Minuten.</p>
+      </div>
+      <div class="how-step rv rv-1">
+        <div class="how-num">2</div>
+        <h3>Wir bauen Filo</h3>
+        <p>Wir konfigurieren Ihre persönliche KI-Rezeptionistin, verbinden den Kalender und stimmen die Stimme ab.</p>
+      </div>
+      <div class="how-step rv rv-2">
+        <div class="how-num">3</div>
+        <h3>Nummer verbinden</h3>
+        <p>Ihre bestehende Salon-Nummer bleibt. Eine einfache Weiterleitung — fertig, kein Wechsel nötig.</p>
+      </div>
+      <div class="how-step rv rv-3">
+        <div class="how-num">4</div>
+        <h3>Filo geht live</h3>
+        <p>Ab sofort wird jeder Anruf beantwortet. Sie sehen alles im Dashboard und können sich entspannen.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── DASHBOARD ── -->
+<section class="dash-sec sec-pad" id="dashboard">
+  <div class="wrap">
+    <div class="sec-head-center">
+      <div class="sec-label rv">Live Dashboard</div>
+      <h2 class="sec-title rv rv-1">Alles auf <em>einen Blick</em></h2>
+      <p class="sec-sub rv rv-2">Sehen Sie jeden Anruf, jeden gebuchten Termin und wie Ihr Salon performt — in Echtzeit, von überall.</p>
+    </div>
+
+    <div class="dash-frame rv">
+      <!-- Browser chrome -->
+      <div class="dash-bar">
+        <span class="dbd r"></span><span class="dbd y"></span><span class="dbd g"></span>
+        <span class="dash-addr">app.filo.salon</span>
+      </div>
+
+      <!-- Full dashboard app -->
+      <div class="dash-app">
+
+        <!-- Sidebar -->
+        <aside class="dash-sidebar">
+          <div class="dash-brand">
+            <span class="dash-brand-wave"><i></i><i></i><i></i><i></i><i></i></span>
+            <b>filo</b>
+          </div>
+          <div class="dash-sec-lbl">Übersicht</div>
+          <div class="dash-nav on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            Dashboard
+          </div>
+          <div class="dash-nav">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            Anrufe
+          </div>
+          <div class="dash-nav">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Termine
+          </div>
+          <div class="dash-nav">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9z"/></svg>
+            Einstellungen
+          </div>
+          <div class="dash-foot">
+            <div class="agent-pill">
+              <div class="agent-row1"><span class="live-dot"></span><span class="agent-name">Sofia</span></div>
+              <div class="agent-sub">Aktiv · nimmt Anrufe entgegen</div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main dashboard -->
+        <main class="dash-main">
+          <div class="dash-topbar">
+            <div class="dash-greet">
+              <h2>Buongiorno, Salon Bellezza 👋</h2>
+              <p>Das ist heute in Ihrem Salon passiert.</p>
+            </div>
+            <div class="dash-actions">
+              <button class="dbtn dbtn-ghost">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                23.–29. Mai
+              </button>
+              <button class="dbtn dbtn-primary" id="simBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                Anruf simulieren
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs -->
+          <div class="dash-kpis">
+            <div class="dkpi">
+              <div class="dkpi-lbl">Anrufe heute</div>
+              <div class="dkpi-val"><span class="count" data-to="7">0</span></div>
+              <div class="dkpi-delta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                100% vs. Vortag
+              </div>
+            </div>
+            <div class="dkpi">
+              <div class="dkpi-lbl">Antwortquote (diese Woche)</div>
+              <div class="dkpi-val"><span class="count" data-to="100">0</span><span class="unit">%</span></div>
+              <div class="dkpi-delta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6 9 17l-5-5"/></svg>
+                Jeder Anruf beantwortet
+              </div>
+            </div>
+            <div class="dkpi">
+              <div class="dkpi-lbl">Termine gebucht (Monat)</div>
+              <div class="dkpi-val"><span class="count" data-to="7">0</span></div>
+              <div class="dkpi-delta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                +2 vs. Vormonat
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart + Donut + Table -->
+          <div class="dash-content">
+            <!-- Line chart -->
+            <div class="dcard">
+              <div class="dcard-head">
+                <div>
+                  <div class="dcard-title">Anrufverlauf</div>
+                  <div class="dcard-sub">23. Mai 2026 – 29. Mai 2026</div>
+                </div>
+                <span class="dcard-tag">Diese Woche</span>
+              </div>
+              <div class="mchart-wrap">
+                <svg class="mchart-svg" viewBox="0 0 560 190" preserveAspectRatio="none" id="miniChart">
+                  <defs>
+                    <linearGradient id="mGoldFade" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#C9A24B" stop-opacity="0.28"/>
+                      <stop offset="100%" stop-color="#C9A24B" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Donut -->
+            <div class="dcard delay">
+              <div class="dcard-head">
+                <div>
+                  <div class="dcard-title">Wochenziel</div>
+                  <div class="dcard-sub">Beantwortete Anrufe</div>
+                </div>
+              </div>
+              <div class="donut-wrap">
+                <div class="donut">
+                  <svg width="154" height="154" viewBox="0 0 154 154">
+                    <circle class="dtrack" cx="77" cy="77" r="66"/>
+                    <circle class="dfill" id="donutFill" cx="77" cy="77" r="66"/>
+                  </svg>
+                  <div class="donut-center">
+                    <span class="donut-pct"><span class="count" data-to="57">0</span>%</span>
+                    <span class="donut-lbl">erreicht</span>
+                  </div>
+                </div>
+                <div class="donut-stats">
+                  <div class="donut-stat"><div class="dn mono">4</div><div class="dl">Ziel erreicht</div></div>
+                  <div class="donut-div"></div>
+                  <div class="donut-stat"><div class="dn mono">7</div><div class="dl">Anrufe gesamt</div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Calls table -->
+            <div class="dcard calls-full delay">
+              <div class="dcard-head" style="margin-bottom:14px;">
+                <div>
+                  <div class="dcard-title">Neueste Anrufe</div>
+                  <div class="dcard-sub">Tippen Sie auf einen Anruf, um das Gespräch zu lesen.</div>
+                </div>
+              </div>
+              <div class="calls-toolbar">
+                <input class="dsearch" id="callSearch" placeholder="Nach Nummer suchen …">
+                <button class="fpill on" data-filter="all">Alle</button>
+                <button class="fpill" data-filter="booked">Gebucht</button>
+                <button class="fpill" data-filter="info">Info</button>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Telefonnummer</th>
+                    <th>Dauer</th>
+                    <th>Agent</th>
+                    <th>Zeitpunkt</th>
+                  </tr>
+                </thead>
+                <tbody id="callsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PRICING ── -->
+<section class="pricing sec-pad" id="pricing">
+  <div class="wrap">
+    <div class="sec-head-center">
+      <div class="sec-label rv">Preise</div>
+      <h2 class="sec-title rv rv-1">Günstiger als eine<br><em>verpasste Buchung</em></h2>
+      <p class="sec-sub rv rv-2">Ein einzelner zusätzlicher Termin pro Woche zahlt Filo bereits. Monatlich kündbar, keine Einrichtungsgebühr.</p>
+    </div>
+    <div class="price-grid">
+      <div class="price-card rv">
+        <div class="price-name">Starter</div>
+        <div class="price-desc">Für kleine Salons mit 1–2 Stylisten</div>
+        <div class="price-val">
+          <span class="price-cur">€</span>
+          <span class="price-amt">149</span>
+          <span class="price-per">/Monat</span>
+        </div>
+        <div class="price-note">Inklusive <b>300 Gesprächsminuten</b> · danach €0,39/Min</div>
+        <ul class="price-list">
+          <li><span class="price-ck">✓</span> KI-Rezeptionistin rund um die Uhr</li>
+          <li><span class="price-ck">✓</span> Deutsch & Italienisch</li>
+          <li><span class="price-ck">✓</span> Terminbuchung in Echtzeit</li>
+          <li><span class="price-ck">✓</span> Kalender-Integration</li>
+          <li><span class="price-ck">✓</span> Live-Dashboard</li>
+          <li><span class="price-ck">✓</span> Einrichtung inklusive</li>
+        </ul>
+        <a href="#contact" class="price-btn outline">Demo anfragen</a>
+      </div>
+
+      <div class="price-card hot rv rv-1">
+        <span class="hot-tag">Beliebteste Wahl</span>
+        <div class="price-name">Professional</div>
+        <div class="price-desc">Für etablierte Salons mit Team</div>
+        <div class="price-val">
+          <span class="price-cur">€</span>
+          <span class="price-amt">249</span>
+          <span class="price-per">/Monat</span>
+        </div>
+        <div class="price-note">Inklusive <b>800 Gesprächsminuten</b> · danach €0,35/Min</div>
+        <ul class="price-list">
+          <li><span class="price-ck">✓</span> Alles aus Starter, plus:</li>
+          <li><span class="price-ck">✓</span> Mehrere Stylisten & Kalender</li>
+          <li><span class="price-ck">✓</span> Englisch zusätzlich</li>
+          <li><span class="price-ck">✓</span> WhatsApp-Integration</li>
+          <li><span class="price-ck">✓</span> Automatische Terminerinnerungen</li>
+          <li><span class="price-ck">✓</span> Priorisierter Support</li>
+        </ul>
+        <a href="#contact" class="price-btn fill">Demo anfragen</a>
+      </div>
+    </div>
+    <p class="price-foot rv">Größerer Salon oder mehrere Standorte? <a href="#contact">Sprechen Sie mit uns →</a></p>
+  </div>
+</section>
+
+<!-- ── FAQ ── -->
+<section class="faq sec-pad" id="faq">
+  <div class="wrap">
+    <div class="sec-head-center">
+      <div class="sec-label rv">Häufige Fragen</div>
+      <h2 class="sec-title rv rv-1">Gut zu wissen</h2>
+    </div>
+    <div class="faq-list rv">
+      <div class="faq-item">
+        <button class="faq-q">Merken meine Kunden, dass sie mit einer KI sprechen? <span class="faq-ico">+</span></button>
+        <div class="faq-a"><div class="faq-a-inner">Filo stellt sich zu Beginn als digitale Assistentin vor — das ist gesetzlich vorgeschrieben und schafft Vertrauen. Die Stimme klingt dabei so natürlich, dass das Gespräch sich völlig flüssig anfühlt. Möchte ein Kunde mit einem Menschen sprechen, leitet Filo sofort weiter.</div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Muss ich meine Telefonnummer ändern? <span class="faq-ico">+</span></button>
+        <div class="faq-a"><div class="faq-a-inner">Nein. Ihre bestehende Salon-Nummer bleibt unverändert. Wir richten lediglich eine einfache Rufweiterleitung ein — Sie entscheiden, ob Filo immer abnimmt oder nur, wenn niemand im Salon ans Telefon geht.</div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Wie lange dauert die Einrichtung? <span class="faq-ico">+</span></button>
+        <div class="faq-a"><div class="faq-a-inner">In der Regel ist Filo innerhalb von 48 Stunden startklar. Wir brauchen nur ein kurzes Gespräch über Ihre Services, Preise und Öffnungszeiten — den Rest übernehmen wir komplett.</div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Ist das DSGVO-konform? <span class="faq-ico">+</span></button>
+        <div class="faq-a"><div class="faq-a-inner">Ja, vollständig. Alle Gespräche werden auf EU-Servern in Frankfurt verarbeitet. Sie erhalten einen Auftragsverarbeitungsvertrag, und Filo erfüllt die Anforderungen des EU AI Act. Datenschutz ist bei uns kein nachträglicher Gedanke, sondern Grundlage.</div></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Was passiert, wenn ich die Minuten überschreite? <span class="faq-ico">+</span></button>
+        <div class="faq-a"><div class="faq-a-inner">Kein Problem — zusätzliche Gesprächsminuten werden einfach transparent pro Minute abgerechnet. Sie sehen Ihren Verbrauch jederzeit live im Dashboard, es gibt keine versteckten Kosten und keine bösen Überraschungen.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ── -->
+<section class="cta-sec" id="contact">
+  <div class="cta-orb"></div>
+  <div class="wrap">
+    <div class="cta-inner">
+      <div class="sec-label rv" style="justify-content:center;">Jetzt starten</div>
+      <h2 class="rv rv-1">Hören Sie Filo<br>noch <em>heute</em></h2>
+      <p class="rv rv-2">Rufen Sie unsere Demo-Nummer an und erleben Sie selbst, wie sich die Zukunft Ihrer Salon-Rezeption anhört.</p>
+      <div class="rv rv-2">
+        <a href="#contact" class="btn-primary-lg" style="display:inline-flex; margin:0 auto;">Demo anfragen →</a>
+      </div>
+      <div class="cta-phone rv">
+        📞 Demo anrufen
+        <a href="tel:+498962084424">+49 89 62084424</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a href="#" class="brand">
+          <span class="brand-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          <span class="brand-name">filo</span>
+        </a>
+        <p>Die KI-Rezeptionistin für Friseur- und Beautysalons. Gebaut in Südtirol, gemacht für jeden Salon.</p>
+      </div>
+      <div class="foot-col">
+        <h5>Produkt</h5>
+        <a href="#features">Funktionen</a>
+        <a href="#how">Ablauf</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#pricing">Preise</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="foot-col">
+        <h5>Unternehmen</h5>
+        <a href="#contact">Kontakt</a>
+        <a href="#">Über uns</a>
+        <a href="#">Blog</a>
+      </div>
+      <div class="foot-col">
+        <h5>Rechtliches</h5>
+        <a href="#">Datenschutz</a>
+        <a href="#">AGB</a>
+        <a href="#">Impressum</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Filo · Südtirol, Italien</span>
+      <span>🇩🇪 Deutsch · 🇮🇹 Italiano · 🇬🇧 English</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ── CALL TOAST ── -->
+<div class="toast" id="toast">
+  <div class="toast-head">
+    <div class="toast-avatar">
+      <span class="dash-brand-wave"><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div>
+      <div class="toast-ti">Eingehender Anruf</div>
+      <div class="toast-tp" id="toastNum">+39 471 305 118</div>
+    </div>
+    <div class="toast-live"><span class="live-dot" style="box-shadow:0 0 6px var(--sage);"></span>Live</div>
+  </div>
+  <div class="toast-msg" id="toastMsg"></div>
+</div>
+
+<script>
+// ── NAV ──
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 30);
+}, { passive: true });
+
+// ── REVEAL ON SCROLL ──
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.rv').forEach(el => obs.observe(el));
+
+// ── FAQ ──
+document.querySelectorAll('.faq-q').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const item = btn.parentElement;
+    const wasOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+    if (!wasOpen) item.classList.add('open');
+  });
+});
+
+// ── COUNT UP ──
+function countUp(el, to, dur=1100) {
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min((now - start) / dur, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(eased * to);
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+setTimeout(() => {
+  document.querySelectorAll('.count').forEach(el => countUp(el, +el.dataset.to));
+}, 400);
+
+// ── DONUT ──
+const r = 66, circ = 2 * Math.PI * r;
+const fill = document.getElementById('donutFill');
+fill.style.strokeDasharray = circ;
+fill.style.strokeDashoffset = circ;
+setTimeout(() => { fill.style.strokeDashoffset = circ * (1 - 0.57); }, 500);
+
+// ── MINI CHART ──
+const chart = document.getElementById('miniChart');
+const W = 560, H = 190, padX = 14, padB = 26, padT = 14;
+const data = [0, 0, 0, 0, 1, 3, 7];
+const labels = ['23.', '24.', '25.', '26.', '27.', '28.', '29.'];
+const maxV = 8;
+const iW = W - padX*2, iH = H - padB - padT;
+const xAt = i => padX + (iW * i) / (data.length - 1);
+const yAt = v => padT + iH * (1 - v / maxV);
+
+let html = '';
+for (let g = 0; g <= 4; g++) {
+  const y = padT + (iH * g) / 4;
+  html += `<line class="mgrid" x1="${padX}" y1="${y}" x2="${W - padX}" y2="${y}"/>`;
+  html += `<text class="maxis-lbl" x="0" y="${y + 3.5}" dominant-baseline="middle">${maxV - (maxV/4)*g}</text>`;
+}
+labels.forEach((l, i) => {
+  html += `<text class="maxis-lbl" x="${xAt(i)}" y="${H - 7}" text-anchor="middle">${l}</text>`;
+});
+const pts = data.map((v, i) => `${xAt(i)},${yAt(v)}`).join(' L ');
+const area = `M ${xAt(0)},${yAt(0)} L ${pts} L ${xAt(data.length-1)},${yAt(0)} Z`;
+html += `<path class="marea" d="${area}"/>`;
+
+let dotH = '';
+data.forEach((v, i) => {
+  const last = i === data.length - 1;
+  dotH += `<circle class="mdot" cx="${xAt(i)}" cy="${yAt(v)}" r="${last?5:3.5}" style="opacity:0;animation:mfade .4s ease ${0.7+i*0.08}s forwards; transform-origin:${xAt(i)}px ${yAt(v)}px;"/>`;
+  if (last) dotH += `<text x="${xAt(i)}" y="${yAt(v)-12}" text-anchor="middle" style="fill:var(--gold-2);font-size:11px;font-weight:600;opacity:0;animation:mfade .4s ease 1.4s forwards;">${v}</text>`;
+});
+
+chart.insertAdjacentHTML('beforeend', html);
+chart.insertAdjacentHTML('beforeend', `<path class="marea" d="${area}" style="display:none"/>`);
+const lineEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+lineEl.setAttribute('class', 'mline');
+lineEl.setAttribute('d', `M ${pts}`);
+chart.appendChild(lineEl);
+const len = lineEl.getTotalLength();
+lineEl.style.strokeDasharray = len;
+lineEl.style.strokeDashoffset = len;
+lineEl.style.transition = 'stroke-dashoffset 1.3s cubic-bezier(0.16,1,0.3,1) 0.5s';
+setTimeout(() => { lineEl.style.strokeDashoffset = 0; }, 100);
+chart.insertAdjacentHTML('beforeend', dotH);
+
+// ── CALLS DATA ──
+const calls = [
+  { num: '+39 327 304 2753', dur: '24s', type: 'info', ago: 'vor 44 Min',
+    transcript: [
+      ['bot', 'Salon Bellezza, guten Tag! Wie kann ich Ihnen helfen?'],
+      ['user', 'Ja hallo, bis wann habt ihr heute offen?'],
+      ['bot', 'Heute sind wir bis 18 Uhr für Sie da. Möchten Sie einen Termin vereinbaren?'],
+      ['user', 'Nein danke, ich schau einfach vorbei.'],
+      ['bot', 'Sehr gerne, bis später!']
+    ], outcome: null },
+  { num: '+39 349 374 8364', dur: '1m 5s', type: 'booked', ago: 'vor 2 Std',
+    transcript: [
+      ['bot', 'Salon Bellezza, guten Tag! Wie kann ich Ihnen helfen?'],
+      ['user', 'Ich bräuchte einen Termin zum Haareschneiden.'],
+      ['bot', 'Sehr gerne. Wann würde es Ihnen passen?'],
+      ['user', 'Donnerstag am Nachmittag wenn möglich.'],
+      ['bot', 'Donnerstag um 15:30 Uhr ist frei. Auf welchen Namen darf ich buchen?'],
+      ['user', 'Auf Müller bitte.'],
+      ['bot', 'Erledigt, Frau Müller — Donnerstag 15:30 Uhr. Bis dann!']
+    ], outcome: 'Termin gebucht · Do 15:30 · Damenschnitt' },
+  { num: '+39 349 374 8364', dur: '1m 28s', type: 'booked', ago: 'vor 2 Std',
+    transcript: [
+      ['bot', 'Salone Bellezza, buongiorno! Come posso aiutarla?'],
+      ['user', 'Vorrei prenotare per un taglio e colore.'],
+      ['bot', 'Volentieri. Per quale giorno preferisce?'],
+      ['user', 'Venerdì mattina sarebbe perfetto.'],
+      ['bot', 'Venerdì alle 10:00 è libero con Maria. A che nome prenoto?'],
+      ['user', 'Rossi, grazie.'],
+      ['bot', 'Perfetto, signora Rossi — venerdì alle 10:00. A presto!']
+    ], outcome: 'Termin gebucht · Fr 10:00 · Taglio & Colore' },
+  { num: '+39 327 304 2753', dur: '1m 45s', type: 'booked', ago: 'vor 2 Std',
+    transcript: [
+      ['bot', 'Salon Bellezza, guten Tag! Wie kann ich Ihnen helfen?'],
+      ['user', 'Hätten Sie diese Woche noch einen Termin für Färben frei?'],
+      ['bot', 'Lassen Sie mich kurz schauen … Freitag um 14:30 Uhr wäre noch frei. Passt das?'],
+      ['user', 'Ja super, das nehme ich.'],
+      ['bot', 'Wunderbar. Auf welchen Namen?'],
+      ['user', 'Gruber.'],
+      ['bot', 'Notiert, Frau Gruber — Freitag 14:30 Uhr, Färben bei Maria. Bis Freitag!']
+    ], outcome: 'Termin gebucht · Fr 14:30 · Färben' },
+  { num: '+39 327 304 2753', dur: '1m 31s', type: 'booked', ago: 'vor 2 Std',
+    transcript: [
+      ['bot', 'Salon Bellezza, guten Tag! Wie kann ich Ihnen helfen?'],
+      ['user', 'Ich würde gern meinen Termin von morgen verschieben.'],
+      ['bot', 'Kein Problem. Auf welchen Namen läuft der Termin?'],
+      ['user', 'Auf Pichler, morgen um 11.'],
+      ['bot', 'Ich sehe ihn. Auf wann möchten Sie verschieben?'],
+      ['user', 'Geht auch Samstag um 9?'],
+      ['bot', 'Samstag 9:00 Uhr ist frei — ich habe es umgebucht. Bis Samstag!']
+    ], outcome: 'Termin verschoben · Sa 09:00' },
+  { num: '+39 327 304 2753', dur: '2m 0s', type: 'booked', ago: 'vor 3 Std',
+    transcript: [
+      ['bot', 'Salon Bellezza, guten Tag! Wie kann ich Ihnen helfen?'],
+      ['user', 'Was kostet bei euch eine Strähnentechnik mit Schnitt?'],
+      ['bot', 'Für genaue Preise verbinde ich Sie gern kurz mit dem Team — oder ich reserviere Ihnen einen Beratungstermin. Was möchten Sie?'],
+      ['user', 'Beratung klingt gut.'],
+      ['bot', 'Mittwoch um 16 Uhr hätte Maria Zeit. Auf welchen Namen?'],
+      ['user', 'Hofer, danke.'],
+      ['bot', 'Erledigt, Frau Hofer — Mittwoch 16:00 Uhr, Beratung. Bis dann!']
+    ], outcome: 'Termin gebucht · Mi 16:00 · Beratung' },
+  { num: '+39 327 304 2753', dur: '10s', type: 'info', ago: 'vor 3 Std',
+    transcript: [
+      ['bot', 'Salon Bellezza, guten Tag! Wie kann ich Ihnen helfen?'],
+      ['user', '(Auflegen)']
+    ], outcome: null }
+];
+
+const tbody = document.getElementById('callsBody');
+function renderCalls(list) {
+  tbody.innerHTML = '';
+  list.forEach((c) => {
+    const tsLines = c.transcript.map(([who, txt]) =>
+      `<div class="ts-line"><span class="ts-who ${who}">${who==='bot'?'Filo':'Anrufer'}</span><span class="ts-text">${txt}</span></div>`
+    ).join('');
+    const isItalian = c.transcript[1] && c.transcript[1][1].match(/[àèé]|vorrei|grazie|buongiorno/i);
+    const outcome = c.outcome
+      ? `<div class="ts-outcome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6 9 17l-5-5"/></svg><span><b>Ergebnis:</b> ${c.outcome}</span></div>`
+      : `<div class="ts-outcome" style="background:rgba(253,250,245,0.03);border-color:rgba(253,250,245,0.08);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6 6 18M6 6l12 12"/></svg><span style="color:rgba(253,250,245,0.4);">Kein Termin gebucht — reine Info-Anfrage.</span></div>`;
+
+    const row = document.createElement('tr');
+    row.className = 'crow';
+    row.innerHTML = `
+      <td><div class="cstatus"><span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="${c.type==='info'?'var(--gold-2)':'currentColor'}"><path d="${c.type==='info'?'M12 5v14M5 12h14':'M20 6 9 17l-5-5'}"/></svg></span><span class="badge ${c.type==='info'?'info':''}">${c.type==='info'?'Info':'Gebucht'}</span></div></td>
+      <td class="cnum"><span style="margin-right:7px;">🇮🇹</span><span class="mono">${c.num}</span></td>
+      <td class="cdur mono">${c.dur}</td>
+      <td class="cdur">Sofia</td>
+      <td class="cago">${c.ago}<span class="expand-ico">›</span></td>`;
+
+    const trans = document.createElement('tr');
+    trans.className = 'trans-row';
+    trans.innerHTML = `<td colspan="5"><div class="trans-inner"><div class="trans-pad">
+      <div class="ts-meta"><div>Dauer: <b>${c.dur}</b></div><div>Sprache: <b>${isItalian?'Italienisch':'Deutsch'}</b></div><div>Agent: <b>Sofia</b></div></div>
+      ${tsLines}${outcome}</div></div></td>`;
+
+    row.addEventListener('click', () => {
+      const isOpen = row.classList.contains('open');
+      document.querySelectorAll('.crow').forEach(r => r.classList.remove('open'));
+      document.querySelectorAll('.trans-row').forEach(t => t.classList.remove('open'));
+      if (!isOpen) { row.classList.add('open'); trans.classList.add('open'); }
+    });
+    tbody.appendChild(row);
+    tbody.appendChild(trans);
+  });
+}
+renderCalls(calls);
+
+// ── FILTER + SEARCH ──
+let activeFilter = 'all';
+function applyFilters() {
+  const q = document.getElementById('callSearch').value.toLowerCase();
+  const filtered = calls.filter(c => {
+    return c.num.toLowerCase().includes(q) && (activeFilter === 'all' || c.type === activeFilter);
+  });
+  renderCalls(filtered);
+}
+document.getElementById('callSearch').addEventListener('input', applyFilters);
+document.querySelectorAll('.fpill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.fpill').forEach(x => x.classList.remove('on'));
+    p.classList.add('on'); activeFilter = p.dataset.filter; applyFilters();
+  });
+});
+
+// ── SIMULATE CALL ──
+const toast = document.getElementById('toast');
+const toastMsg = document.getElementById('toastMsg');
+const toastNum = document.getElementById('toastNum');
+const script = [
+  'Salon Bellezza, guten Tag! Wie kann ich Ihnen helfen?',
+  'Gerne — Donnerstag um 14 Uhr ist noch frei. Soll ich das für Sie reservieren?',
+  'Perfekt! Ich habe den Termin auf Ihren Namen eingetragen. Bis Donnerstag!'
+];
+let simRunning = false;
+function typeText(text, cb) {
+  let i = 0;
+  toastMsg.innerHTML = '<span class="typing-cursor"></span>';
+  const iv = setInterval(() => {
+    i++;
+    toastMsg.innerHTML = text.slice(0, i) + '<span class="typing-cursor"></span>';
+    if (i >= text.length) { clearInterval(iv); setTimeout(cb, 950); }
+  }, 26);
+}
+document.getElementById('simBtn').addEventListener('click', () => {
+  if (simRunning) return;
+  simRunning = true;
+  const nums = ['+39 471 305 118', '+39 333 902 4471', '+39 320 118 7765'];
+  toastNum.textContent = nums[Math.floor(Math.random()*nums.length)];
+  toast.classList.add('show');
+  let step = 0;
+  function next() {
+    if (step < script.length) { typeText(script[step], () => { step++; next(); }); }
+    else { setTimeout(() => { toast.classList.remove('show'); simRunning = false; }, 1600); }
+  }
+  setTimeout(next, 500);
+});
+</script>
+</body>
+</html>
